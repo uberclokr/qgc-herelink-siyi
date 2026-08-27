@@ -41,8 +41,19 @@ $QT_ROOT_DIR/bin/qt-cmake -S ../.. -B . -G Ninja -DCMAKE_BUILD_TYPE=Release -DCM
 cmake --build . --target all --config Release
 ls android-build/*.apk
 ```
-Signed release: set `QT_ANDROID_KEYSTORE_PATH/ALIAS/STORE_PASS/KEY_PASS` and `-DQT_ANDROID_SIGN_APK=ON`
-(see `.github/workflows/android-linux-qt6.6.3.yml`).
+### Signed release APK
+The release signing key lives on `holmes` in `~/.config/secrets/qgc-herelink-siyi-release.keystore`, with the
+environment in `~/.config/secrets/qgc-herelink-siyi-signing.env` (both `600`, never committed). **Keep them: an APK
+signed with a different key cannot update an installed one without uninstalling first.**
+```bash
+source ~/.config/secrets/qgc-herelink-siyi-signing.env
+mkdir -p build/android-release && cd build/android-release
+$QT_ROOT_DIR/bin/qt-cmake -S ../.. -B . -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_WARN_DEPRECATED=FALSE \
+    -DQT_ANDROID_ABIS="arm64-v8a" -DQT_ANDROID_BUILD_ALL_ABIS=OFF -DQT_HOST_PATH="$QT_HOST_PATH" \
+    -DQT_ANDROID_SIGN_APK=ON -DQGC_ENABLE_HERELINK=ON -DQGC_STABLE_BUILD=ON
+cmake --build . --target all --config Release
+gh release create <tag> android-build/*.apk --title "<title>" --notes-file <notes>
+```
 
 ## Deploy to the handset
 ```bash
