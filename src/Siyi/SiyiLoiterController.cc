@@ -11,6 +11,7 @@
 
 #include "QGCLoggingCategory.h"
 
+#include "FirmwarePlugin.h"
 #include "MultiVehicleManager.h"
 #include "SiyiAiModule.h"
 #include "SiyiGimbal.h"
@@ -344,6 +345,11 @@ void SiyiLoiterController::_sendCenter(const QGeoCoordinate &center, bool force)
     _commandedRadius = _signedRadius();
     qCDebug(SiyiLoiterLog) << "reposition" << center << "radius" << _commandedRadius;
     // MAV_CMD_DO_REPOSITION with CHANGE_MODE: plane loiters around the point at the signed radius, current AMSL held.
-    _vehicle->guidedModeGotoLocation(center, _commandedRadius);
+    // Go through the firmware plugin directly: Vehicle::guidedModeGotoLocation() applies the fly-view
+    // "max goto distance" UI gate (1000 m default) with a toast on every call — our own range gate applies here.
+    if (!_vehicle->guidedModeSupported() || !_vehicle->coordinate().isValid()) {
+        return;
+    }
+    _vehicle->firmwarePlugin()->guidedModeGotoLocation(_vehicle, center, _commandedRadius);
     emit loiterChanged();
 }
