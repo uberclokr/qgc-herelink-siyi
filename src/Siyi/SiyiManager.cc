@@ -19,6 +19,7 @@
 #include "SiyiGimbal.h"
 #include "SiyiLoiterController.h"
 #include "SiyiSettings.h"
+#include "SiyiTargetSolver.h"
 #include "Vehicle.h"
 
 #include <QtCore/QDateTime>
@@ -54,7 +55,14 @@ SiyiManager::SiyiManager(QObject *parent)
     connect(_gimbal, &SiyiGimbal::functionFeedback, this, [this](int code, const QString &text) {
         if (code != 0) emit toast(QStringLiteral("SIYI: %1").arg(text));
     });
-    connect(_ai, &SiyiAiModule::linkStateChanged, this, &SiyiManager::activeChanged);
+    connect(_ai, &SiyiAiModule::linkStateChanged, this, [this]() {
+        if (_ai->connected() && !_aiEverSeen) {
+            _aiEverSeen = true;
+            qCDebug(SiyiManagerLog) << "AI module answered — leaving gimbal-only mode";
+        }
+        _loiter->setBoresightMode(gimbalOnly());
+        emit activeChanged();
+    });
     connect(_ai, &SiyiAiModule::linkStateChanged, this, &SiyiManager::_updateLockState);
     connect(_ai, &SiyiAiModule::stateChanged, this, &SiyiManager::_updateLockState);
     connect(_ai, &SiyiAiModule::targetChanged, this, &SiyiManager::_updateLockState);
@@ -62,7 +70,7 @@ SiyiManager::SiyiManager(QObject *parent)
 
     // settings that change the links
     for (Fact *f : {_settings->enabled(), _settings->gimbalHost(), _settings->gimbalPort(), _settings->gimbalTcp(),
-                    _settings->aiHost(), _settings->aiPort(), _settings->aiTcp(), _settings->attitudeStreamCode()}) {
+                    _settings->aiInstalled(), _settings->aiHost(), _settings->aiPort(), _settings->aiTcp(), _settings->attitudeStreamCode()}) {
         connect(f, &Fact::rawValueChanged, this, [this](const QVariant &) { _applySettings(); });
     }
 
@@ -96,7 +104,12 @@ SiyiManager::~SiyiManager()
 // ------------------------------------------------------------------------------------------ lifecycle
 bool SiyiManager::enabled() const  { return _settings->enabled()->rawValue().toBool(); }
 bool SiyiManager::active() const   { return enabled() && _gimbal->connected(); }
-bool SiyiManager::aiActive() const { return enabled() && _ai->connected(); }
+bool SiyiManager::aiActive() const { return enabled() && aiInstalled() && _ai->connected(); }
+bool SiyiManager::aiInstalled() const
+{
+    return _settings->aiInstalled()->rawValue().toBool() && !_settings->aiHost()->rawValue().toString().trimmed().isEmpty();
+}
+bool SiyiManager::gimbalOnly() const { return !aiInstalled() || !_aiEverSeen; }
 
 void SiyiManager::_applySettings()
 {
@@ -113,8 +126,12 @@ void SiyiManager::_applySettings()
     _gimbal->setAttitudeStreamCode(_settings->attitudeStreamCode()->rawValue().toInt());
     _ai->configure(_settings->aiHost()->rawValue().toString(), _settings->aiPort()->rawValue().toInt(),
                    _settings->aiTcp()->rawValue().toBool() ? SiyiLink::Protocol::Tcp : SiyiLink::Protocol::Udp);
+    _aiEverSeen = false;
     _gimbal->start();
-    _ai->start();
+    if (aiInstalled()) {
+        _ai->start();
+    }
+    _loiter->setBoresightMode(gimbalOnly());
     _reconnectBackoffS = 2;
     _silentSinceMs = QDateTime::currentMSecsSinceEpoch();
     _reconnectTimer.start();
@@ -132,7 +149,7 @@ void SiyiManager::_reconnectTick()
     // Links are opened once; UDP just keeps polling. TCP (and a UDP socket that errored) needs a
     // periodic re-open while the device is silent — with a slow backoff so an absent device costs nothing.
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    const bool anySilent = !_gimbal->connected() || !_ai->connected();
+    const bool anySilent = !_gimbal->connected() || (aiInstalled() && !_ai->connected());
     if (!anySilent) {
         _silentSinceMs = now;
         _reconnectBackoffS = 2;
@@ -146,7 +163,7 @@ void SiyiManager::_reconnectTick()
     }
     qCDebug(SiyiManagerLog) << "re-opening silent links (backoff" << _reconnectBackoffS << "s)";
     if (!_gimbal->connected()) _gimbal->start();
-    if (!_ai->connected())     _ai->start();
+    if (aiInstalled() && !_ai->connected()) _ai->start();
     _silentSinceMs = now;
     _reconnectBackoffS = std::min(kReconnectMaxBackoffS, _reconnectBackoffS * 2);
 }
@@ -181,7 +198,7 @@ void SiyiManager::_mavlinkMessageReceived(const mavlink_message_t &message)
 void SiyiManager::_updateLockState()
 {
     LockState s = LockOff;
-    if (aiActive() && _ai->aiEnabled()) {
+    if (!gimbalOnly() && aiActive() && _ai->aiEnabled()) {
         if (_ai->tracking() && _ai->targetFresh()) {
             s = _ai->targetLost() ? LockLost : LockLocked;
         } else if (_ai->tracking()) {
@@ -222,6 +239,14 @@ QString SiyiManager::statusText() const
 {
     if (!active()) {
         return enabled() ? tr("SIYI: no gimbal") : QString();
+    }
+    if (gimbalOnly()) {
+        // no AI on this rig: the chip only shows the gimbal mode (and that the module is missing if it was expected)
+        QString s = aiInstalled() ? tr("AI: NOT FOUND") : tr("GIMBAL");
+        if (_gimbal->motionMode() != MotionMode::Unknown) {
+            s += QStringLiteral("  [") + _gimbal->motionModeName() + QLatin1Char(']');
+        }
+        return s;
     }
     QString s = lockStateName();
     if (_lockState == LockLocked || _lockState == LockLost) {
@@ -273,6 +298,10 @@ void SiyiManager::_onGimbalMotionMode(int mode)
 void SiyiManager::tap(double nx, double ny)
 {
     if (!_settings->tapToTrack()->rawValue().toBool()) {
+        return;
+    }
+    if (gimbalOnly()) {
+        _pointCameraAt(nx, ny);
         return;
     }
     if (!aiActive()) {
@@ -358,6 +387,25 @@ void SiyiManager::_pickTarget(double nx, double ny)
         }
         _updateLockState();
     });
+}
+
+void SiyiManager::_pointCameraAt(double nx, double ny)
+{
+    // No AI: slew the gimbal so the tapped spot becomes the centre of the picture, then autofocus there.
+    if (!active()) {
+        return;
+    }
+    if (_gimbal->aiControlled()) {
+        _gimbal->setMotionMode(1);   // cannot happen without a module, but never send angles into mode 3
+        return;
+    }
+    double dyaw = 0, dpitch = 0;
+    SiyiTargetSolver::pointingDelta(SiyiGimbal::horizontalFovDeg(_gimbal->zoom(), _gimbal->model()), 16.0 / 9.0, nx, ny, _gimbal->pitch(), dyaw, dpitch);
+    const double yaw   = qBound(kZr10YawMin,   _gimbal->yaw()   + dyaw,   kZr10YawMax);
+    const double pitch = qBound(kZr10PitchMin, _gimbal->pitch() + dpitch, kZr10PitchMax);
+    qCDebug(SiyiManagerLog) << "point camera at" << nx << ny << "->" << yaw << pitch;
+    _gimbal->setAngle(yaw, pitch);
+    _gimbal->autoFocus(static_cast<int>(qBound(0.0, nx, 1.0) * kAiFrameWidth), static_cast<int>(qBound(0.0, ny, 1.0) * kAiFrameHeight));
 }
 
 void SiyiManager::cancelLock()

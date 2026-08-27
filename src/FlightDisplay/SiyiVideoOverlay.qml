@@ -139,6 +139,7 @@ Item {
         height: chipRow.height + _margin
         radius: height / 2
         color: {
+            if (_siyi.gimbalOnly) return Qt.rgba(0, 0, 0, 0.55)
             switch (_siyi.lockState) {
             case 2:  return Qt.rgba(0, 0.55, 0.2, 0.75)       // locked
             case 3:  return Qt.rgba(0.9, 0.45, 0, 0.8)        // lost

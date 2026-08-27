@@ -45,6 +45,7 @@ class SiyiLoiterController : public QObject
     Q_PROPERTY(QString        blockReason       READ blockReason       NOTIFY stateChanged)   ///< why canEngage is false
     Q_PROPERTY(bool           engaged           READ engaged           NOTIFY stateChanged)
     Q_PROPERTY(bool           holding           READ holding           NOTIFY stateChanged)   ///< engaged but target lost: holding last centre
+    Q_PROPERTY(bool           boresightMode     READ boresightMode     NOTIFY stateChanged)   ///< no AI lock: loiter on where the camera looks
     Q_PROPERTY(QString        statusText        READ statusText        NOTIFY stateChanged)
     Q_PROPERTY(bool           targetValid       READ targetValid       NOTIFY targetChanged)
     Q_PROPERTY(QString        targetReason      READ targetReason      NOTIFY targetChanged)
@@ -64,6 +65,9 @@ public:
     QString blockReason() const { return _blockReason; }
     bool engaged() const { return _engaged; }
     bool holding() const { return _engaged && _holding; }
+    bool boresightMode() const { return _boresight; }
+    /// Gimbal-only rigs: the "target" is the camera boresight; the operator steers by dragging.
+    void setBoresightMode(bool on);
     QString statusText() const;
     bool targetValid() const { return _targetValid; }
     QString targetReason() const { return _targetReason; }
@@ -141,4 +145,5 @@ private:
     QGeoCoordinate _commandedCenter;
     double _commandedRadius = 0;
     int _direction = +1;
+    bool _boresight = false;
 };

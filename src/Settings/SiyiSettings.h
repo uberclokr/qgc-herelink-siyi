@@ -26,6 +26,7 @@ public:
     DEFINE_SETTINGFACT(gimbalHost)
     DEFINE_SETTINGFACT(gimbalPort)
     DEFINE_SETTINGFACT(gimbalTcp)
+    DEFINE_SETTINGFACT(aiInstalled)
     DEFINE_SETTINGFACT(aiHost)
     DEFINE_SETTINGFACT(aiPort)
     DEFINE_SETTINGFACT(aiTcp)

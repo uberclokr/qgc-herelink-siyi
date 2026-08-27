@@ -35,9 +35,15 @@ SettingsPage {
         LabelledFactTextField { Layout.fillWidth: true; label: qsTr("Gimbal camera address"); fact: _s.gimbalHost; textFieldPreferredWidth: _fieldW }
         LabelledFactTextField { Layout.fillWidth: true; label: qsTr("Gimbal camera port");    fact: _s.gimbalPort; textFieldPreferredWidth: _fieldW }
         FactCheckBoxSlider { Layout.fillWidth: true; text: qsTr("Gimbal link over TCP"); fact: _s.gimbalTcp }
-        LabelledFactTextField { Layout.fillWidth: true; label: qsTr("AI module address"); fact: _s.aiHost; textFieldPreferredWidth: _fieldW }
-        LabelledFactTextField { Layout.fillWidth: true; label: qsTr("AI module port");    fact: _s.aiPort; textFieldPreferredWidth: _fieldW }
-        FactCheckBoxSlider { Layout.fillWidth: true; text: qsTr("AI link over TCP"); fact: _s.aiTcp }
+        FactCheckBoxSlider { Layout.fillWidth: true; text: qsTr("AI Tracking Module installed"); fact: _s.aiInstalled }
+        QGCLabel {
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pointSize: ScreenTools.smallFontPointSize
+            text: _siyi.gimbalOnly ? qsTr("Gimbal-only mode: tap points the camera at the tapped spot; lock-n-loiter loiters on the camera's boresight (\"loiter on view\").")
+                                   : qsTr("AI mode: tap picks a target for the AI module.")
+        }
+        LabelledFactTextField { Layout.fillWidth: true; label: qsTr("AI module address"); fact: _s.aiHost; textFieldPreferredWidth: _fieldW; visible: _s.aiInstalled.rawValue }
+        LabelledFactTextField { Layout.fillWidth: true; label: qsTr("AI module port");    fact: _s.aiPort; textFieldPreferredWidth: _fieldW; visible: _s.aiInstalled.rawValue }
+        FactCheckBoxSlider { Layout.fillWidth: true; text: qsTr("AI link over TCP"); fact: _s.aiTcp; visible: _s.aiInstalled.rawValue }
         LabelledFactComboBox { Layout.fillWidth: true; label: qsTr("Attitude stream rate"); fact: _s.attitudeStreamCode; indexModel: false }
         RowLayout {
             Layout.fillWidth: true

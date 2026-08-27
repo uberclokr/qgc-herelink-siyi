@@ -31,6 +31,13 @@
     "default":     false
 },
 {
+    "name":             "aiInstalled",
+    "shortDesc": "AI Tracking Module installed",
+    "longDesc":  "Off: gimbal-only mode — tap points the camera, and lock-n-loiter loiters on the camera's boresight (\"loiter on view\"). On: tap picks an AI target. The app also falls back to gimbal-only while the module has never answered.",
+    "type":             "bool",
+    "default":     true
+},
+{
     "name":             "aiHost",
     "shortDesc": "AI tracking module address",
     "longDesc":  "IP address of the SIYI AI Tracking Module II SDK (default 192.168.144.60).",

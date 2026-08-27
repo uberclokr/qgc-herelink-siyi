@@ -61,9 +61,20 @@ QString SiyiLoiterController::statusText() const
         return _canEngage ? tr("Ready") : _blockReason;
     }
     if (_holding) {
-        return tr("LOST — HOLDING");
+        return _boresight ? tr("NO SOLUTION — HOLDING") : tr("LOST — HOLDING");
     }
-    return tr("LOITERING ON TARGET");
+    return _boresight ? tr("LOITERING ON VIEW") : tr("LOITERING ON TARGET");
+}
+
+void SiyiLoiterController::setBoresightMode(bool on)
+{
+    if (_boresight == on) {
+        return;
+    }
+    _boresight = on;
+    qCDebug(SiyiLoiterLog) << (on ? "boresight (loiter-on-view) mode" : "target (AI lock) mode");
+    _evaluateGate();
+    emit stateChanged();
 }
 
 // ------------------------------------------------------------------------------------------ vehicle
@@ -142,7 +153,7 @@ void SiyiLoiterController::_solveTick()
     in.gimbalYawIsAbsolute = _settings->gimbalYawIsAbsolute()->rawValue().toBool();
     in.gimbalPitchDeg = _gimbal->pitch();
     in.hfovDeg = SiyiGimbal::horizontalFovDeg(_gimbal->zoom(), _gimbal->model());
-    if (_ai->tracking() && _ai->targetFresh()) {
+    if (!_boresight && _ai->tracking() && _ai->targetFresh()) {
         const QPointF c = _ai->targetCenter();
         in.targetNx = c.x();
         in.targetNy = c.y();
@@ -233,8 +244,8 @@ void SiyiLoiterController::_evaluateGate()
     else if (!_vehicle->apmFirmware())                          why = tr("ArduPilot only");
     else if (!_vehicle->armed())                                why = tr("not armed");
     else if (!_vehicle->flying())                               why = tr("not flying");
-    else if (!_ai->connected())                                 why = tr("AI module offline");
-    else if (!_ai->tracking() || !_ai->targetFresh())           why = tr("no target locked");
+    else if (!_boresight && !_ai->connected())                  why = tr("AI module offline");
+    else if (!_boresight && (!_ai->tracking() || !_ai->targetFresh())) why = tr("no target locked");
     else if (!_targetValid)                                     why = _targetReason.isEmpty() ? tr("no ground solution") : _targetReason;
 
     const bool can = why.isEmpty();
@@ -245,7 +256,8 @@ void SiyiLoiterController::_evaluateGate()
     }
 
     if (_engaged) {
-        const bool lost = !_ai->tracking() || !_ai->targetFresh() || _ai->targetLost() || !_targetValid;
+        const bool lost = _boresight ? !_targetValid
+                                     : (!_ai->tracking() || !_ai->targetFresh() || _ai->targetLost() || !_targetValid);
         if (lost != _holding) {
             _holding = lost;
             qCDebug(SiyiLoiterLog) << (lost ? "target lost — holding last centre" : "target reacquired");
@@ -295,7 +307,7 @@ void SiyiLoiterController::engage()
     _commandTimer.start();
     _sendCenter(_smoothed, true);
     qCDebug(SiyiLoiterLog) << "engaged, dir" << _direction << "radius" << _signedRadius();
-    emit message(tr("SIYI: loitering on target"));
+    emit message(_boresight ? tr("SIYI: loitering on view") : tr("SIYI: loitering on target"));
     emit stateChanged();
 }
 

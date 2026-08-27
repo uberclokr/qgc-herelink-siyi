@@ -78,6 +78,22 @@ loitering around the target's ground position and re-centring the loiter if the 
   QGC in v1* — the vehicle-side `GeoFenceManager` does not expose polygons; ArduPlane's own fence
   (`FENCE_ACTION`) remains the enforcement point.
 
+## Gimbal-only mode (decided 2026-08-27)
+
+When no AI module is present — `aiInstalled` off, AI address blank, or the module has **never answered** since
+the links were (re)opened — `SiyiManager::gimbalOnly()` is true and:
+
+* **Tap = point the camera**: `SiyiTargetSolver::pointingDelta()` converts the tapped picture point into the pan /
+  tilt change that centres it (exact for a vertical pan axis: a horizontal offset needs more pan the further the
+  camera is pitched down), then `0x0E` + touch autofocus. Unit-tested against the ray model.
+* **Lock-n-loiter becomes "loiter on view"**: the loiter controller runs in *boresight mode* — the solver uses the
+  picture centre, the AI gates are skipped, "lost" means "no ground solution", and the operator re-aims by dragging.
+  Same explicit engage / never-fight-the-pilot policy.
+* UI: AI/CANCEL row and the AI connection dot are hidden; the chip shows `GIMBAL [mode]` (or `AI: NOT FOUND [mode]`
+  when a module is expected but silent); the loiter button reads `LOITER ON VIEW`.
+* If the module later answers, the app leaves gimbal-only mode automatically; an AI module that answered once and
+  then went silent is treated as a fault (offline warnings), not as absence.
+
 ## Engineering decisions
 
 * Repo: fork under `uberclokr`, branch `siyi-herelink`, QGC dual license inherited.

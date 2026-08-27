@@ -165,3 +165,37 @@ void SiyiTargetSolverTest::_fovModel()
     QVERIFY(SiyiGimbal::horizontalFovDeg(30.0) < SiyiGimbal::horizontalFovDeg(10.0));
     QVERIFY(std::fabs(SiyiGimbal::horizontalFovDeg(0.5) - 61.5) < 0.01);   // clamps below 1×
 }
+
+void SiyiTargetSolverTest::_pointingDelta()
+{
+    double dy = 0, dp = 0;
+    pointingDelta(61.5, 16.0 / 9.0, 0.5, 0.5, 0.0, dy, dp);
+    QVERIFY(std::fabs(dy) < 1e-9 && std::fabs(dp) < 1e-9);
+
+    pointingDelta(61.5, 16.0 / 9.0, 1.0, 0.5, 0.0, dy, dp);    // level camera, right edge → +half HFOV
+    QVERIFY(std::fabs(dy - 30.75) < 1e-6);
+    QVERIFY(std::fabs(dp) < 1e-9);
+
+    pointingDelta(61.5, 16.0 / 9.0, 0.5, 1.0, 0.0, dy, dp);    // bottom edge → pitch down by half VFOV (~18.5°)
+    QVERIFY(std::fabs(dy) < 1e-9);
+    QVERIFY(dp < 0 && std::fabs(-dp - 18.5) < 0.6);
+
+    pointingDelta(7.0, 16.0 / 9.0, 0.0, 0.0, 0.0, dy, dp);     // zoomed in: small deltas, up-left
+    QVERIFY(std::fabs(dy + 3.5) < 1e-6);
+    QVERIFY(dp > 0 && dp < 3.5);
+
+    // pitched down 60°: the same right-edge offset needs much more pan than 30.75°
+    pointingDelta(61.5, 16.0 / 9.0, 1.0, 0.5, -60.0, dy, dp);
+    QVERIFY(dy > 40.0);
+    QVERIFY(dp > 0);                                            // and the new pitch is shallower
+
+    // exactness: after applying the deltas, the picture centre looks where the tapped point was
+    Inputs in = baseInputs();
+    in.gimbalPitchDeg = -40; in.targetNx = 0.8; in.targetNy = 0.3;
+    double b1, d1; lineOfSight(in, b1, d1);
+    pointingDelta(in.hfovDeg, in.aspect, in.targetNx, in.targetNy, in.gimbalPitchDeg, dy, dp);
+    Inputs c = in; c.targetNx = 0.5; c.targetNy = 0.5; c.gimbalYawDeg += dy; c.gimbalPitchDeg += dp;
+    double b2, d2; lineOfSight(c, b2, d2);
+    QVERIFY(std::fabs(b1 - b2) < 1e-6);
+    QVERIFY(std::fabs(d1 - d2) < 1e-6);
+}

@@ -49,6 +49,11 @@ void lineOfSight(const Inputs &in, double &bearingDeg, double &depressionDeg);
 /// Intersect the line of sight with a horizontal plane at groundAltAMSL.
 Result solve(const Inputs &in, double groundAltAMSL);
 
+/// Gimbal angle change that brings the picture point (nx, ny) to the centre of the frame, for a pan/tilt
+/// gimbal whose pan axis is vertical (so a horizontal picture offset needs more pan the further the camera
+/// is pitched down). dyawDeg positive to the right, dpitchDeg positive up.
+void pointingDelta(double hfovDeg, double aspect, double nx, double ny, double currentPitchDeg, double &dyawDeg, double &dpitchDeg);
+
 /// Loiter direction that keeps the target on the side with more gimbal yaw margin.
 /// Returns +1 for clockwise (target on the right), -1 for counter-clockwise (target on the left).
 int preferredLoiterDirection(double gimbalYawRelativeDeg);

@@ -61,13 +61,14 @@ Rectangle {
             Item { Layout.fillWidth: true }
             Dot { on: _gimbal.connected && _gimbal.booted }
             QGCLabel { text: qsTr("CAM"); font.pointSize: ScreenTools.smallFontPointSize }
-            Dot { on: _ai.connected }
-            QGCLabel { text: qsTr("AI"); font.pointSize: ScreenTools.smallFontPointSize }
+            Dot { on: _ai.connected; visible: _siyi.aiInstalled }
+            QGCLabel { text: qsTr("AI"); font.pointSize: ScreenTools.smallFontPointSize; visible: _siyi.aiInstalled }
         }
 
-        // ---- AI / lock ----
+        // ---- AI / lock (hidden on gimbal-only rigs) ----
         RowLayout {
             spacing: _margins / 2
+            visible: !_siyi.gimbalOnly
             PanelButton {
                 text:       _ai.aiEnabled ? qsTr("AI ON") : qsTr("AI OFF")
                 checkable:  true
@@ -88,7 +89,7 @@ Rectangle {
             spacing: _margins / 2
             visible: _loiter.available
             PanelButton {
-                text:       _loiter.engaged ? qsTr("STOP LOITER") : qsTr("LOITER ON TARGET")
+                text:       _loiter.engaged ? qsTr("STOP LOITER") : (_loiter.boresightMode ? qsTr("LOITER ON VIEW") : qsTr("LOITER ON TARGET"))
                 enabled:    _loiter.engaged || _loiter.canEngage
                 onClicked:  _loiter.engaged ? _loiter.disengage() : _loiter.engage()
                 background: Rectangle { color: _loiter.engaged ? "#3050b0" : (enabled ? "#207040" : qgcPal.button); radius: 3 }

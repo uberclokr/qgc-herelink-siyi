@@ -43,6 +43,8 @@ class SiyiManager : public QObject
     Q_PROPERTY(bool     enabled        READ enabled        NOTIFY activeChanged)
     Q_PROPERTY(bool     active         READ active         NOTIFY activeChanged)   ///< enabled and the gimbal answers
     Q_PROPERTY(bool     aiActive       READ aiActive       NOTIFY activeChanged)
+    Q_PROPERTY(bool     aiInstalled    READ aiInstalled    NOTIFY activeChanged)   ///< setting: an AI module is part of this rig
+    Q_PROPERTY(bool     gimbalOnly     READ gimbalOnly     NOTIFY activeChanged)   ///< no AI module configured, or it has never answered
     Q_PROPERTY(int      lockState      READ lockState      NOTIFY lockStateChanged)
     Q_PROPERTY(QString  lockStateName  READ lockStateName  NOTIFY lockStateChanged)
     Q_PROPERTY(QString  statusText     READ statusText     NOTIFY lockStateChanged)   ///< chip text
@@ -70,6 +72,8 @@ public:
     bool enabled() const;
     bool active() const;
     bool aiActive() const;
+    bool aiInstalled() const;
+    bool gimbalOnly() const;
     LockState lockState() const { return _lockState; }
     int lockStateInt() const { return _lockState; }
     QString lockStateName() const;
@@ -132,6 +136,7 @@ private slots:
 
 private:
     void _pickTarget(double nx, double ny);
+    void _pointCameraAt(double nx, double ny);
     void _waitForAiControl(int attemptsLeft, std::function<void(bool)> then);
     void _setBusy(bool busy);
     void _setWarning(const QString &text);
@@ -160,6 +165,7 @@ private:
     double _dragScale = 1.0;
     int _lastYawPct = 0, _lastPitchPct = 0;
     bool _zoomHeld = false;
+    bool _aiEverSeen = false;
 };
 
 Q_APPLICATION_STATIC(SiyiManager, _siyiManagerInstance);

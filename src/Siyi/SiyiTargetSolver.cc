@@ -82,6 +82,24 @@ Result solve(const Inputs &in, double groundAltAMSL)
     return r;
 }
 
+void pointingDelta(double hfovDeg, double aspect, double nx, double ny, double currentPitchDeg, double &dyawDeg, double &dpitchDeg)
+{
+    // Same ray construction as lineOfSight(), expressed in the gimbal base frame (yaw 0 = current pan).
+    Inputs in;
+    in.hfovDeg = hfovDeg;
+    in.aspect = aspect;
+    in.targetNx = nx;
+    in.targetNy = ny;
+    in.gimbalPitchDeg = currentPitchDeg;
+    in.gimbalYawDeg = 0;
+    in.aircraftHeadingDeg = 0;
+    double bearing = 0, depression = 0;
+    lineOfSight(in, bearing, depression);
+    if (bearing > 180.0) bearing -= 360.0;
+    dyawDeg   = bearing;                          // pan needed so the ray lies in the vertical plane ahead
+    dpitchDeg = (-depression) - currentPitchDeg;  // new pitch (negative = down) minus current
+}
+
 int preferredLoiterDirection(double gimbalYawRelativeDeg)
 {
     // Target to the right of the nose → fly clockwise (right-hand turn keeps it on the right).

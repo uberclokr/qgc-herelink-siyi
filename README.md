@@ -21,10 +21,10 @@ over IP. This fork uses that link to make the video pane itself the control surf
 
 | Gesture / control | Result |
 |---|---|
-| **Tap** an object on the video | The AI module locks onto it (the module's own white/blue boxes in the HDMI feed show what it sees) |
+| **Tap** an object on the video | The AI module locks onto it (the module's own white/blue boxes in the HDMI feed show what it sees). Without an AI module, tap **points the camera** at that spot and autofocuses |
 | **Drag** on the video | Virtual-joystick rate control of the gimbal (dead zone, expo, max rate, invert — all configurable) |
 | **Scroll wheel** | Zoom |
-| SIYI panel | AI on/off, cancel lock, center, Lock/Follow/FPV, zoom ±, photo, record, autofocus, **LOITER ON TARGET** |
+| SIYI panel | AI on/off, cancel lock, center, Lock/Follow/FPV, zoom ±, photo, record, autofocus, **LOITER ON TARGET** (or **LOITER ON VIEW** without AI) |
 | Herelink buttons | Bindable to SIYI actions (zoom, cancel, center, AI toggle, photo, record, loiter) via QGC's joystick setup |
 
 The stock QGC camera panel is hidden while a SIYI gimbal is detected, so there is exactly one set of camera controls.
@@ -45,6 +45,13 @@ by pointing the camera — the aircraft has to orbit it. Lock-n-loiter:
    moment anyone changes the flight mode** — it never fights the pilot. Engagement is an explicit button press
    (auto-engage on lock is available as a setting, off by default), gated on armed, airborne, a fresh lock and a sane
    geometry solution.
+
+### Gimbal-only rigs (no AI module)
+
+Everything above except the AI lock still works with just a ZR10: the app drops into *gimbal-only* mode when the
+AI module is switched off in settings or has never answered. Tap becomes click-to-point (the tapped spot is slewed to
+the centre of the picture), and lock-n-loiter becomes **loiter on view** — the aircraft loiters around the ground
+point on the camera's boresight while the operator keeps the camera on the subject by dragging.
 
 ## Scope and status
 

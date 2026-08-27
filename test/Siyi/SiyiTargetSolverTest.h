@@ -25,4 +25,5 @@ private slots:
     void _terrainIteration();
     void _loiterDirection();
     void _fovModel();
+    void _pointingDelta();
 };
