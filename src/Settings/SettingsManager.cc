@@ -30,6 +30,7 @@
 #include "RTKSettings.h"
 #include "UnitsSettings.h"
 #include "VideoSettings.h"
+#include "SiyiSettings.h"
 #include "MavlinkSettings.h"
 #ifdef QGC_VIEWER3D
 #include "Viewer3DSettings.h"
@@ -87,6 +88,7 @@ void SettingsManager::init()
     _remoteIDSettings = new RemoteIDSettings(this);
     _rtkSettings = new RTKSettings(this);
     _videoSettings = new VideoSettings(this);
+    _siyiSettings = new SiyiSettings(this);
     _mavlinkSettings = new MavlinkSettings(this);
 #ifdef QGC_VIEWER3D
     _viewer3DSettings = new Viewer3DSettings(this);
@@ -114,6 +116,7 @@ RemoteIDSettings *SettingsManager::remoteIDSettings() const { return _remoteIDSe
 RTKSettings *SettingsManager::rtkSettings() const { return _rtkSettings; }
 UnitsSettings *SettingsManager::unitsSettings() const { return _unitsSettings; }
 VideoSettings *SettingsManager::videoSettings() const { return _videoSettings; }
+SiyiSettings *SettingsManager::siyiSettings() const { return _siyiSettings; }
 MavlinkSettings *SettingsManager::mavlinkSettings() const { return _mavlinkSettings; }
 #ifdef QGC_VIEWER3D
 Viewer3DSettings *SettingsManager::viewer3DSettings() const { return _viewer3DSettings; }

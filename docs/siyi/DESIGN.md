@@ -13,7 +13,7 @@ Decided 2026-08-26 in the kickoff interview. Change this file when a decision ch
 |---|---|
 | Handset | Herelink v1.1 (Android 7.1 → Qt 6.6.3 is the ceiling, NDK r25b, arm64-v8a) |
 | Camera | SIYI ZR10 gimbal camera (`192.168.144.25:37260`, UDP) |
-| AI | SIYI AI Tracking Module II (`192.168.144.60:37260`, TCP — keeps heartbeat = liveness) |
+| AI | SIYI AI Tracking Module II (`192.168.144.60:37260`, **UDP** — see findings; TCP available as a setting) |
 | Video | ZR10 → AI Module II → **HDMI out → Herelink air unit HDMI in**. The handset sees the AI feed (with the module's own white candidate / blue tracked boxes burnt in). No RTSP on the handset. |
 | Control | IP. Herelink air unit is on `192.168.144.0/24` (air unit ≈ `.10`) so SIYI devices are reachable directly. No re-addressing, no routing. |
 | Aircraft | ArduPlane (QuadPlane VTOL fleet). PX4 out of scope. |
@@ -73,8 +73,10 @@ loitering around the target's ground position and re-centring the loiter if the 
 * **Disengage**: any external mode change (mode ≠ GUIDED or changed by someone else) → stop
   commanding, never fight the pilot. `CANCEL` ends lock + loiter. `STOP LOITER` keeps the lock.
 * **Target lost while loitering**: hold last good centre, chip `LOST — HOLDING`.
-* **Preconditions** (button greyed with reason): armed & airborne, geometry gate passes, point
-  inside geofence if one is active, altitude = hold current.
+* **Preconditions** (button greyed with reason): ArduPilot vehicle, armed & airborne, target locked
+  and fresh, geometry gate passes, altitude = hold current. *Geofence containment is not checked by
+  QGC in v1* — the vehicle-side `GeoFenceManager` does not expose polygons; ArduPlane's own fence
+  (`FENCE_ACTION`) remains the enforcement point.
 
 ## Engineering decisions
 
@@ -88,3 +90,42 @@ loitering around the target's ground position and re-centring the loiter if the 
   moving fake target). Herelink builds are integration checkpoints. Hardware stages: bench →
   aircraft on ground disarmed (geometry vs known landmark) → flight.
 * Toolchain lives in the `ubuntu24` distrobox: `tools/setup-herelink-toolchain.sh`.
+
+## Implementation map (2026-08-26)
+
+| Piece | Where |
+|---|---|
+| Protocol (frames, CRC, decoders, packers) | `src/Siyi/SiyiProtocol.{h,cc}` — tests `test/Siyi/SiyiProtocolTest` |
+| Transport (UDP/TCP, ack correlation, heartbeat, liveness) | `src/Siyi/SiyiLink.{h,cc}` |
+| Devices | `src/Siyi/SiyiGimbal.*`, `src/Siyi/SiyiAiModule.*` |
+| Policy / gestures / actions / status chip | `src/Siyi/SiyiManager.*` (QML: `QGroundControl.siyiManager`) |
+| Ground-point solver (pure) | `src/Siyi/SiyiTargetSolver.*` — tests `test/Siyi/SiyiTargetSolverTest` |
+| Lock-n-loiter | `src/Siyi/SiyiLoiterController.*` → `Vehicle::guidedModeGotoLocation(centre, ±radius)` = `MAV_CMD_DO_REPOSITION` |
+| Settings | `src/Settings/Siyi.SettingsGroup.json`, `SiyiSettings.*`; page `src/UI/AppSettings/SiyiSettings.qml` |
+| Video overlay (tap / drag / wheel / HUD) | `src/FlightDisplay/SiyiVideoOverlay.qml`, hooked in `FlyViewVideo.qml` |
+| Control panel | `src/FlightMap/Widgets/SiyiControlPanel.qml`, hooked in `FlyViewTopRightColumnLayout.qml` (hides stock panel) |
+| Herelink buttons | `custom/src/HerelinkCorePlugin.cc::joystickActions()` → `Joystick::unknownAction` → `SiyiManager::performAction` |
+
+Logging categories: `qgc.siyi.link`, `qgc.siyi.gimbal`, `qgc.siyi.ai`, `qgc.siyi.manager`, `qgc.siyi.loiter`.
+
+## Bench findings (2026-08-26, desktop build on this LAN via wlan0 secondary 192.168.144.5)
+
+* The AI Tracking Module II (fw 1.1.0) **answers SDK requests over UDP but not over a fresh TCP
+  session** (no reply to 0x01 with or without heartbeat, three variants). The PoC's TCP session
+  worked on 2026-08-25; the difference is unexplained (possibly a single-TCP-client limit held by
+  the module). Since the handset uses HDMI, RTSP (the only reason for TCP) is irrelevant → UDP default.
+* Auto-detection works unchanged against real hardware: ZR10 `6B02219649` identified, AI on,
+  gimbal reports mode 3 while the module owns it.
+* The periodic 0x25 (attitude stream re-arm) request occasionally times out on the real ZR10; the
+  stream itself keeps flowing, so it is only log noise.
+* QGC settings for a non-stable desktop build live in `~/.config/Cubepilot/QGroundControl-v5 Daily.ini`
+  (`[Siyi]` group). Useful for pointing a desktop build at the simulator (`127.0.0.1`, AI port 37261).
+
+## Open items before flight
+
+1. Bench-validate the gimbal yaw reference (encoder vs earth) and the upside-down pitch folding
+   against a known bearing; set `gimbalYawOffset` / `gimbalYawIsAbsolute` accordingly.
+2. On the Herelink: confirm how the scroll wheel arrives (Qt wheel event vs `gpio-keys` buttons). The
+   overlay handles wheel events; the SIYI zoom actions are bindable to buttons as the fallback.
+3. Verify touch→AI-frame mapping on the handset (letterboxing of the HDMI feed) with a real pick.
+4. SITL: exercise lock-n-loiter with ArduPlane QuadPlane + the PoC simulator's wandering target.

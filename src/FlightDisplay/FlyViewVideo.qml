@@ -97,10 +97,19 @@ Item {
         cameraTrackingEnabled:   videoStreaming._camera && videoStreaming._camera.trackingEnabled
     }
 
+    //-- SIYI gesture surface + HUD (takes over touch handling when a SIYI gimbal is active)
+    SiyiVideoOverlay {
+        id:                 siyiOverlay
+        anchors.fill:       parent
+        videoItem:          videoStreaming
+        fullScreenVideo:    pipState.state === pipState.fullState
+        z:                  1
+    }
+
     MouseArea {
         id:                         flyViewVideoMouseArea
         anchors.fill:               parent
-        enabled:                    pipState.state === pipState.fullState
+        enabled:                    pipState.state === pipState.fullState && !siyiOverlay.active
         hoverEnabled:               true
 
         property double x0:         0

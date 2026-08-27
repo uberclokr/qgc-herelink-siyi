@@ -102,6 +102,10 @@ add_subdirectory(qgcunittest)
 
 add_subdirectory(QmlControls)
 
+add_subdirectory(Siyi)
+add_qgc_test(SiyiProtocolTest)
+add_qgc_test(SiyiTargetSolverTest)
+
 add_subdirectory(Terrain)
 add_qgc_test(TerrainQueryTest)
 add_qgc_test(TerrainTileTest)

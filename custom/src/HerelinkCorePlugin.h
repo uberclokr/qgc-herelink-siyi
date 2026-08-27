@@ -28,6 +28,7 @@ public:
     bool        overrideSettingsGroupVisibility        (const QString& name) override;
     bool        adjustSettingMetaData                  (const QString& settingsGroup, FactMetaData& metaData) override;
     void        factValueGridCreateDefaultSettings     (FactValueGrid* factValueGrid) override;
+    QList<JoystickAction> joystickActions              (void) override;
 
 
 private slots:

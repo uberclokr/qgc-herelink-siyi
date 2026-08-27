@@ -9,6 +9,7 @@
 #include "HorizontalFactValueGrid.h"
 #include "InstrumentValueData.h"
 #include "FactValueGrid.h"
+#include "SiyiManager.h"
 
 #include <list>
 
@@ -183,4 +184,14 @@ void HerelinkCorePlugin::factValueGridCreateDefaultSettings(FactValueGrid* factV
     value->setIcon("travel-walk.svg");
     value->setText(value->fact()->shortDescription());
     value->setShowUnits(true);
+}
+
+QList<QGCCorePlugin::JoystickAction> HerelinkCorePlugin::joystickActions()
+{
+    QList<JoystickAction> actions;
+    for (const QString &name : SiyiManager::instance()->actionNames()) {
+        const bool repeat = name.contains(QStringLiteral("Zoom"));
+        actions.append(JoystickAction{name, repeat});
+    }
+    return actions;
 }

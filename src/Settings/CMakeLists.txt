@@ -40,6 +40,8 @@ target_sources(${CMAKE_PROJECT_NAME}
         UnitsSettings.h
         VideoSettings.cc
         VideoSettings.h
+        SiyiSettings.cc
+        SiyiSettings.h
         MapsSettings.cc
         MapsSettings.h
         Viewer3DSettings.cc

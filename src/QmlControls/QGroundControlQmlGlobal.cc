@@ -42,6 +42,7 @@
 #include "ToolStripAction.h"
 #include "ToolStripActionList.h"
 #include "VideoManager.h"
+#include "SiyiManager.h"
 #include "MultiVehicleManager.h"
 #include "QGCLoggingCategory.h"
 #ifndef QGC_NO_SERIAL_LINK
@@ -114,6 +115,7 @@ QGroundControlQmlGlobal::QGroundControlQmlGlobal(QObject *parent)
     , _qgcPositionManager(QGCPositionManager::instance())
     , _missionCommandTree(MissionCommandTree::instance())
     , _videoManager(VideoManager::instance())
+    , _siyiManager(SiyiManager::instance())
     , _linkManager(LinkManager::instance())
     , _multiVehicleManager(MultiVehicleManager::instance())
     , _settingsManager(SettingsManager::instance())

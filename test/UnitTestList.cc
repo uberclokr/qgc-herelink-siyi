@@ -78,6 +78,10 @@
 
 // QmlControls
 
+// Siyi
+#include "SiyiProtocolTest.h"
+#include "SiyiTargetSolverTest.h"
+
 // Terrain
 #include "TerrainQueryTest.h"
 #include "TerrainTileTest.h"
@@ -180,6 +184,10 @@ int runTests(bool stress, QStringView unitTestOptions)
     // qgcunittest
 
     // QmlControls
+
+    // Siyi
+    UT_REGISTER_TEST(SiyiProtocolTest)
+    UT_REGISTER_TEST(SiyiTargetSolverTest)
 
     // Terrain
     UT_REGISTER_TEST(TerrainQueryTest)

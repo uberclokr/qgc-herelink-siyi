@@ -42,6 +42,13 @@ ListModel {
     }
 
     ListElement {
+        name: qsTr("SIYI")
+        url: "qrc:/qml/QGroundControl/AppSettings/SiyiSettings.qml"
+        iconUrl: "qrc:/InstrumentValueIcons/camera.svg"
+        pageVisible: function() { return QGroundControl.settingsManager.siyiSettings.visible }
+    }
+
+    ListElement {
         name: qsTr("Telemetry")
         url: "qrc:/qml/QGroundControl/AppSettings/TelemetrySettings.qml"
         iconUrl: "qrc:/InstrumentValueIcons/drone.svg"
